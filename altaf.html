@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Regression Web App</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .app {
+      background: #020617;
+      width: 800px;
+      max-width: 95%;
+      border-radius: 14px;
+      padding: 25px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      margin: 0;
+      color: #38bdf8;
+    }
+    .content {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 20px;
+    }
+    .panel {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-size: 16px;
+    }
+    button {
+      margin-top: 12px;
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      background: #38bdf8;
+      color: #020617;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      opacity: 0.85;
+    }
+    .output {
+      margin-top: 15px;
+      padding: 12px;
+      background: #020617;
+      border: 1px dashed #38bdf8;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 18px;
+    }
+    canvas {
+      max-height: 300px;
+    }
+    footer {
+      text-align: center;
+      margin-top: 15px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    @media (max-width: 700px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>Linear Regression Web App</h1>
+    <p>Predict y value using least squares method</p>
+  </header>
+
+  <div class="content">
+    <div class="panel">
+      <label>Enter value of x</label>
+      <input type="number" id="xVal" placeholder="Eg: 6">
+      <button onclick="predict()">Predict</button>
+      <div class="output" id="output">Result will appear here</div>
+    </div>
+
+    <div class="panel">
+      <canvas id="graph"></canvas>
+    </div>
+  </div>
+
+  <footer>
+    Regression Model | Web Design using HTML, CSS & JavaScript
+  </footer>
+</div>
+
+<script>
+  const x = [2,3,4,5,7,8,9,10];
+  const y = [25,33,41,53,68,80,90,110];
+
+  const n = x.length;
+  const sumX = x.reduce((a,b) => a+b, 0);
+  const sumY = y.reduce((a,b) => a+b, 0);
+  const sumX2 = x.reduce((a,b) => a+b*b, 0);
+  const sumXY = x.reduce((a,b,i) => a+b*y[i], 0);
+
+  const m = (n*sumXY - sumX*sumY) / (n*sumX2 - sumX*sumX);
+  const c = (sumY - m*sumX) / n;
+
+  let chart;
+
+  function predict() {
+    const xNew = parseFloat(document.getElementById('xVal').value);
+    if (isNaN(xNew)) {
+      alert('Enter valid x value');
+      return;
+    }
+
+    const yNew = m*xNew + c;
+    document.getElementById('output').innerText = `Predicted y = ${yNew.toFixed(2)}`;
+
+    drawChart(xNew, yNew);
+  }
+
+  function drawChart(xNew, yNew) {
+    const ctx = document.getElementById('graph').getContext('2d');
+    const xLine = Array.from({length: 30}, (_, i) => 2 + i*0.3);
+    const yLine = xLine.map(v => m*v + c);
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          { label: 'Given Data', data: x.map((v,i)=>({x:v,y:y[i]})) },
+          { label: 'Regression Line', type:'line', data: xLine.map((v,i)=>({x:v,y:yLine[i]})), fill:false },
+          { label: 'Predicted Point', data: [{x:xNew, y:yNew}] }
+        ]
+      }
+    });
+  }
+</script>
+
+</body>
+</html>

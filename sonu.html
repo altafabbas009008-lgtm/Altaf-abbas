@@ -1,0 +1,192 @@
+ml>
+<html>
+<head>
+    <title>Signal Convolution Visualizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial;
+            background: #1e1e2f;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        input, select, button {
+            padding: 8px;
+            margin: 8px;
+            width: 300px;
+            border-radius: 6px;
+            border: none;
+        }
+
+        button {
+            cursor: pointer;
+            background: #00d4ff;
+            font-weight: bold;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.08);
+            padding: 15px;
+            margin: 15px auto;
+            width: 85%;
+            border-radius: 10px;
+        }
+
+        canvas {
+            background: white;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>Discrete-Time Signal Convolution</h2>
+
+<select id="mode">
+    <option value="linear">Linear Convolution</option>
+    <option value="circular">Circular Convolution</option>
+</select>
+<br>
+
+<input type="text" id="seq1" placeholder="Enter first sequence (e.g. 1 2 3)">
+<br>
+<input type="text" id="seq2" placeholder="Enter second sequence (e.g. 1 1 1)">
+<br>
+
+<button onclick="calculate()">Calculate</button>
+
+<div class="card">
+    <h3>Result</h3>
+    <p id="result"></p>
+</div>
+
+<div class="card">
+    <h3>Output Signal y[n]</h3>
+    <canvas id="chart"></canvas>
+</div>
+
+<script>
+
+let chart;
+
+function parseInput(value) {
+    if (!value.trim()) return null;
+    let arr = value.trim().split(" ").map(Number);
+    if (arr.some(isNaN)) return null;
+    return arr;
+}
+
+function calculate() {
+
+    let mode = document.getElementById("mode").value;
+    let x = parseInput(document.getElementById("seq1").value);
+    let h = parseInput(document.getElementById("seq2").value);
+
+    if (!x || !h) {
+        alert("Enter valid numeric sequences.");
+        return;
+    }
+
+    let result = [];
+
+    if (mode === "linear") {
+
+        let len = x.length + h.length - 1;
+        result = new Array(len).fill(0);
+
+        for (let i = 0; i < x.length; i++) {
+            for (let j = 0; j < h.length; j++) {
+                result[i + j] += x[i] * h[j];
+            }
+        }
+    }
+
+    else {
+
+        let N = Math.max(x.length, h.length);
+
+        while (x.length < N) x.push(0);
+        while (h.length < N) h.push(0);
+
+        result = new Array(N).fill(0);
+
+        for (let n = 0; n < N; n++) {
+            for (let k = 0; k < N; k++) {
+                result[n] += x[k] * h[(n - k + N) % N];
+            }
+        }
+    }
+
+    document.getElementById("result").innerText = result.join(" ");
+
+    drawSignalGraph(result);
+}
+
+function drawSignalGraph(data) {
+
+    let ctx = document.getElementById("chart").getContext("2d");
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.map((_, i) => i),
+            datasets: [{
+                label: "y[n] (Amplitude)",
+                data: data,
+                borderWidth: 2,
+                fill: false,
+                tension: 0,   // straight lines (no smoothing)
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    labels: { color: "black" }
+                }
+            },
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: "n (Sample Index)",
+                        color: "black",
+                        font: { size: 14 }
+                    },
+                    ticks: {
+                        color: "black"
+                    },
+                    grid: {
+                        color: "#cccccc"
+                    }
+                },
+                y: {
+                    title: {
+                        display: true,
+                        text: "Amplitude",
+                        color: "black",
+                        font: { size: 14 }
+                    },
+                    ticks: {
+                        color: "black"
+                    },
+                    grid: {
+                        color: "#cccccc"
+                    }
+                }
+            }
+        }
+    });
+}
+
+</script>
+
+</body>
+</html>
